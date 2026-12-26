@@ -1,31 +1,34 @@
 // The glue bottle. Everything is built from a config object, so any part can be swapped.
+import { BODIES } from './bodies.js';
 import { THREE, U, Kit, kitMat, kitMat2, fogU, clamp, lerp, rnd } from './kit.js';
 
-export const DEFAULTS = { name: 'STICKLER\'S', bottle: '#fbf8ef', cap: '#ff7a1a', label: '#2f43d8', fur: '#ff4fa3', glow: '#38e1ff', leds: 'chase', wrap: 'plain', topper: 'none', horn: 'clown', nozzle: 'back', eyes: 'google', streamers: 'off' };
+export const DEFAULTS = { body: 'bottle', name: 'STICKLER\'S', bottle: '#fbf8ef', cap: '#ff7a1a', label: '#2f43d8', fur: '#ff4fa3', glow: '#38e1ff', leds: 'chase', wrap: 'plain', topper: 'none', horn: 'clown', nozzle: 'back', eyes: 'google', streamers: 'off' };
 export const PARTS = [
-  { key: 'bottle', label: 'Bottle', type: 'color', opts: ['#fbf8ef', '#ffd6e4', '#c9f0ff', '#d9ffc9', '#ffe58a', '#c7b5ff', '#2b2735', '#ff6f59'] },
-  { key: 'cap', label: 'Cap', type: 'color', opts: ['#ff7a1a', '#ff3f8f', '#19c7b1', '#ffd21f', '#7a4dff', '#f04438', '#ffffff', '#23202b'] },
+  { key: 'body', label: 'What is it?', type: 'opt', opts: Object.entries(BODIES).map(([k, b]) => [k, b.name]) },
+  { key: 'bottle', label: 'Main color', type: 'color', opts: ['#fbf8ef', '#ffd6e4', '#c9f0ff', '#d9ffc9', '#ffe58a', '#c7b5ff', '#2b2735', '#ff6f59', '#ffd84a', '#d99a52', '#7fc241', '#e0457b', '#4f8fff', '#8a5bff', '#19c7b1', '#8f8a9c'] },
+  { key: 'cap', label: 'Second color', type: 'color', opts: ['#ff7a1a', '#ff3f8f', '#19c7b1', '#ffd21f', '#7a4dff', '#f04438', '#ffffff', '#23202b', '#fff4cf', '#38a8ff', '#7fc241', '#8a5a30', '#ff9fd0', '#c9d6e0', '#a8293a', '#e0b040'] },
   { key: 'label', label: 'Label', type: 'color', opts: ['#2f43d8', '#d8322f', '#0f8f7a', '#7a2fd0', '#e0457b', '#20202a', '#e08a00', '#1f6f3a'] },
   { key: 'fur', label: 'Puddle fur', type: 'color', opts: ['#ff4fa3', '#8a5bff', '#2fd3c0', '#ff9a3d', '#fff2dc', '#3b3350', '#b6e84a', '#ff4b4b'] },
   { key: 'glow', label: 'Underglow', type: 'color', opts: ['#38e1ff', '#ff3dbb', '#7dff6a', '#ffb52e', '#8f6bff', '#ff4040', '#ffffff', '#fff04a'] },
   { key: 'leds', label: 'LEDs', type: 'opt', opts: [['chase', 'Chase'], ['rainbow', 'Rainbow'], ['beat', 'Thump'], ['sparkle', 'Sparkle'], ['steady', 'Steady']] },
-  { key: 'nozzle', label: 'Nozzle points', type: 'opt', opts: [['back', 'Backward'], ['front', 'Forward']] },
+  { key: 'nozzle', label: 'Nozzle points', type: 'opt', only: ['bottle', 'tin'], opts: [['back', 'Backward'], ['front', 'Forward']] },
   { key: 'eyes', label: 'Headlights', type: 'opt', opts: [['google', 'Googly'], ['sleepy', 'Sleepy'], ['alarmed', 'Alarmed']] },
-  { key: 'wrap', label: 'Wrap', type: 'opt', opts: [['plain', 'Plain'], ['cow', 'Cow'], ['zebra', 'Zebra', 'porta'], ['flames', 'Hot rod', 'lasagna'], ['sunrise', 'Sunrise', 'kevin']] },
+  { key: 'wrap', label: 'Wrap', type: 'opt', only: ['bottle', 'tin'], opts: [['plain', 'Plain'], ['cow', 'Cow'], ['zebra', 'Zebra', 'porta'], ['flames', 'Hot rod', 'lasagna'], ['sunrise', 'Sunrise', 'kevin']] },
   { key: 'topper', label: 'Topper', type: 'opt', opts: [['none', 'Parasol'], ['snail', 'Snail'], ['disco', 'Disco ball', 'carl'], ['moon', 'Small moon', 'moth'], ['crown', 'Crown', 'baroness']] },
   { key: 'horn', label: 'Horn', type: 'opt', opts: [['clown', 'Clown'], ['ship', 'Ferry'], ['slide', 'Slide whistle'], ['kazoo', 'Kazoo', 'kazoo'], ['goose', 'Goose', 'goose']] },
   { key: 'streamers', label: 'Tassels', type: 'opt', opts: [['off', 'Off'], ['on', 'On', 'bike']] },
 ];
 
 const RX = 2.05, RY = 1.62, CY = 2.85, N = 40;
-const prof = z => { // width scale and squareness along the bottle, front of the shell at -5
+const box = { on: false };
+const prof = z => { if (box.on) return z < -4.8 ? .93 : z > 4 ? .93 : 1; // width scale and squareness along the bottle, front of the shell at -5
   if (z < -4.9) return .82; if (z < -4.4) return lerp(.82, 1, Math.sin((z + 4.9) / .5 * Math.PI / 2));
   if (z < 3) return 1 - .03 * Math.sin((z + 4.4) / 7.4 * Math.PI); if (z < 4.3) { const t = (z - 3) / 1.3; return lerp(1, .5, t * t * (3 - 2 * t)); } return .5;
 };
 const superPt = (a, rx, ry, e = .72) => { const c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.pow(Math.abs(c), e) * rx, Math.sign(s) * Math.pow(Math.abs(s), e) * ry]; };
 function loft(zs, a0, a1, n, out, uv) {
   const P = [], I = [], UV = [];
-  zs.forEach((z, i) => { const w = prof(z); for (let j = 0; j <= n; j++) { const a = lerp(a0, a1, j / n), [x, y] = superPt(a, RX * w + out, RY * Math.pow(w, .9) + out, lerp(.72, 1, clamp((z - 3) / 1.3))); P.push(x, y, z); UV.push(...(uv ? uv(i / (zs.length - 1), j / n) : [j / n, (z + 5) / 9.5])); } });
+  zs.forEach((z, i) => { const w = prof(z); for (let j = 0; j <= n; j++) { const a = lerp(a0, a1, j / n), [x, y] = superPt(a, RX * w + out, RY * Math.pow(w, .9) + out, box.on ? .38 : lerp(.72, 1, clamp((z - 3) / 1.3))); P.push(x, y, z); UV.push(...(uv ? uv(i / (zs.length - 1), j / n) : [j / n, (z + 5) / 9.5])); } });
   const m = n + 1; for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < n; j++) { const k = i * m + j; I.push(k, k + 1, k + m, k + 1, k + m + 1, k + m); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
@@ -84,7 +87,7 @@ export class Car {
   constructor(scene) { this.root = new THREE.Group(); scene.add(this.root); this.tip = new THREE.Vector3(); this.squish = 0; this.sv = 0; this.jig = [0, 0, 0, 0]; this.stuck = []; this.wob = { r: 0, rv: 0, p: 0, pv: 0 }; }
 
   build(cfg) {
-    this.cfg = cfg; this.root.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); this.root.clear();
+    this.cfg = cfg; const def = BODIES[cfg.body] || BODIES.bottle, isBottle = def === BODIES.bottle, front = this.front = cfg.nozzle === 'front' && (isBottle || !!def.shell); box.on = !!def.shell; this.root.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); this.root.clear();
     const body = this.body = new THREE.Group(); this.root.add(body); // body sways, wheels don't
     const k = new Kit(), F = cfg.fur, D = '#2a2430';
     // chassis, furry skirt, wheels
@@ -126,19 +129,25 @@ export class Car {
     body.add(k.mesh());
 
     // bottle shell, separate so it can be squeezed
-    const sh = this.shell = new THREE.Group(); sh.position.y = CY; body.add(sh); if (cfg.nozzle === 'front') { sh.rotation.y = Math.PI; }
+    const sh = this.shell = new THREE.Group(); sh.position.y = CY; body.add(sh); if (front) { sh.rotation.y = Math.PI; }
     const zs = []; for (let z = -5; z <= 4.31; z += (z < -4.3 ? .1 : z < 2.9 ? .7 : .13)) zs.push(z);
     const bm = new THREE.MeshPhongMaterial({ map: wrapTexture(cfg), shininess: 55, specular: '#777777', emissive: cfg.bottle, emissiveIntensity: .07 }); this.bottleMat = bm;
-    const bottle = new THREE.Mesh(loft(zs, 0, Math.PI * 2, N, 0), bm); bottle.material.side = THREE.DoubleSide; bottle.castShadow = bottle.receiveShadow = true; sh.add(bottle);
+    const kitB = new Kit(); if (def.build) def.build(kitB, cfg);
+    if (isBottle || def.shell) {
+      const bottle = new THREE.Mesh(loft(zs, 0, Math.PI * 2, N, 0), bm); bottle.material.side = THREE.DoubleSide; bottle.castShadow = bottle.receiveShadow = true; sh.add(bottle);
+    }
+    if (def.shell) for (const [z, r] of [[-5, Math.PI], [4.28, 0]]) { const pts = []; for (let i = 0; i < 40; i++) pts.push(new THREE.Vector2(...superPt(i / 40 * 6.283, RX * .93, RY * .93, .38))); kitB.add(new THREE.ShapeGeometry(new THREE.Shape(pts)), cfg.bottle, { z, ry: r }); }
+    if (!isBottle) sh.add(kitB.mesh()); else {
     const cap = new Kit(), C = cfg.cap, C2 = '#' + new THREE.Color(C).multiplyScalar(.75).getHexString();
     { const pts = []; for (let i = 0; i < 40; i++) pts.push(new THREE.Vector2(...superPt(i / 40 * 6.283, RX * .82, RY * .84))); cap.add(new THREE.ShapeGeometry(new THREE.Shape(pts)), cfg.bottle, { z: -4.99, ry: Math.PI }); }
     cap.cyl(1.08, 1.15, C, { glow: .2, z: 4.75, rx: Math.PI / 2 }, 1.05, 28); for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; cap.box(.09, .09, 1.05, C2, { x: Math.cos(a) * 1.09, y: Math.sin(a) * 1.09, z: 4.75, rz: a }); }
     cap.cyl(.86, 1.9, C, { glow: .2, z: 6.25, rx: Math.PI / 2 }, .3, 24).cyl(.31, .1, C2, { z: 7.22, rx: Math.PI / 2 }, .31, 18).cyl(.2, .12, '#fffaf0', { z: 7.24, rx: Math.PI / 2 }, .2, 14); sh.add(cap.mesh());
+    }
     const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 512; drawLabel(cv.getContext('2d'), 1280, 512, cfg); const lt = new THREE.CanvasTexture(cv); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 8;
     const lm = new THREE.MeshLambertMaterial({ map: lt, transparent: true, emissive: '#ffffff', emissiveMap: lt, emissiveIntensity: .22, side: THREE.DoubleSide }); this.labelMat = lm;
     const lz = []; for (let z = -4; z <= 2.81; z += .62) lz.push(z);
-    sh.add(new THREE.Mesh(loft(lz, -.95, .95, 16, .025, (i, j) => [1 - i, j]), lm), new THREE.Mesh(loft(lz, Math.PI - .95, Math.PI + .95, 16, .025, (i, j) => [i, 1 - j]), lm));
-    this.tipL = new THREE.Vector3(0, CY, cfg.nozzle === 'front' ? -7.35 : 7.35);
+    if (def.label) { const q = def.label, h = q.w * .4; for (const e of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(q.w, h), lm); m.position.set(e * (q.x + .06), q.y, q.z); m.rotation.y = e * Math.PI / 2; sh.add(m); } } else sh.add(new THREE.Mesh(loft(lz, -.95, .95, 16, .025, (i, j) => [1 - i, j]), lm), new THREE.Mesh(loft(lz, Math.PI - .95, Math.PI + .95, 16, .025, (i, j) => [i, 1 - j]), lm));
+    this.tipL = new THREE.Vector3(0, CY, front ? -7.35 : 7.35);
 
     // googly eyes on snail stalks
     this.eyes = []; const st = new Kit(), R = cfg.eyes === 'alarmed' ? .74 : .6; for (const s of [-1, 1]) st.rod([s * .7, DY - .3, -4.7], [s * .95, DY + 1.3, -5.6], .13, cfg.bottle, { n: 8 }).ball(R, '#ffffff', { x: s * .95, y: DY + 1.6, z: -5.7, glow: .55 }, 18).dome(R + .04, cfg.bottle, { x: s * .95, y: DY + 1.6, z: -5.7, rx: Math.PI / 2 - .25 }, 18).torus(R + .02, .05, cfg.fur, { x: s * .95, y: DY + 1.6, z: -5.7, rx: -.25 }, 6.283, 20); body.add(st.mesh());
@@ -150,7 +159,7 @@ export class Car {
     // LED runs: skirt line, bottle hoops, rail
     const L = []; const run = (a, b, n, k, u0 = 0, u1 = 1) => { for (let i = 0; i < n; i++) { const t = i / n; L.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(u0, u1, t), k]); } };
     run([-2.5, 1.32, 5.45], [-2.5, 1.32, -5.45], 34, 0, 0, .35); run([-2.5, 1.32, -5.45], [2.5, 1.32, -5.45], 15, 0, .35, .5); run([2.5, 1.32, -5.45], [2.5, 1.32, 5.45], 34, 0, .5, .85); run([2.5, 1.32, 5.45], [-2.5, 1.32, 5.45], 15, 0, .85, 1);
-    for (const z of [-4.4, 3.05]) for (let i = 0; i < 38; i++) { const a = i / 38 * 6.283, [x, y] = superPt(a, RX + .08, RY + .08); if (y > RY * .92) continue; const zz = cfg.nozzle === 'front' ? -z : z; L.push([x, y + CY, zz, i / 38, 0]); }
+    if (isBottle || def.shell) for (const z of [-4.4, 3.05]) for (let i = 0; i < 38; i++) { const a = i / 38 * 6.283, [x, y] = superPt(a, RX + .08, RY + .08, def.shell ? .38 : .72); if (y > RY * .92) continue; const zz = front ? -z : z; L.push([x, y + CY, zz, i / 38, 0]); }
     for (const s of [-1, 1]) for (let i = 0; i <= 20; i++) { const t = i / 20; L.push([s * 1.74, DY + 1.02 - Math.abs(Math.sin(t * 5 * Math.PI)) * .28, -4.2 + 7 * t, t, 1]); } for (let i = 0; i < 9; i++) L.push([-1.7 + i * .42, DY + 1 - Math.abs(Math.sin(i / 8 * 6.28)) * .2, 2.82, i / 9, 1]);
     body.add(new Leds(L, cfg).points);
 

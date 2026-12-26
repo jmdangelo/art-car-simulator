@@ -1,7 +1,8 @@
 // Stuck Together: an art car simulator.
 import { THREE, U, Kit, rnd, pick, clamp, lerp, damp, smooth, wrap, at, yawTo } from './kit.js';
 import { World, hits, FENCE, TEMPLE } from './world.js';
-import { Car, DEFAULTS, moopMesh } from './car.js';
+import { BODIES } from './bodies.js';
+import { Car, DEFAULTS, PARTS, moopMesh } from './car.js';
 import { Art, Traffic } from './art.js';
 import { FX, swirlGeometry, coneKit } from './fx.js';
 import { Crowd } from './crowd.js';
@@ -30,6 +31,9 @@ const G = window.__game = {
   input: { x: 0, y: 0, go: false, cone: false, fire: false }, dj: null, hype: 0, dropT: 0, quiet: false, riders: [], burn: null, gather: null, serving: null, storm: 0, stormT: 95, track: null, muted: false, air: 0,
   persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } },
   has: k => k === 'kazoo' ? save.kazoo : !!save.djs[k]?.gift,
+  bodyLock(k) { const n = BODIES[k]?.need; if (!n) return null; const have = n[0] === 'art' ? save.art.length : save.stats[n[0]]; return have >= n[1] ? null : `${n[2]} to unlock. You’re at ${have}.`; },
+  pickBody(k) { save.cfg.body = k; Object.assign(save.cfg, BODIES[k].colors); if (k !== 'bottle' && save.cfg.name === DEFAULTS.name) save.cfg.name = { snail: 'STICKLER', tin: 'PACKED', sandwich: 'LUNCH', banana: 'RIPE', piano: 'FORTE' }[k]; else if (k === 'bottle' && ['STICKLER', 'PACKED', 'LUNCH', 'RIPE', 'FORTE'].includes(save.cfg.name)) save.cfg.name = DEFAULTS.name; else if (['STICKLER', 'PACKED', 'LUNCH', 'RIPE', 'FORTE'].includes(save.cfg.name)) save.cfg.name = { snail: 'STICKLER', tin: 'PACKED', sandwich: 'LUNCH', banana: 'RIPE', piano: 'FORTE' }[k]; G.rebuild(); fx.sparkle(car.x, 4, car.z, '#fff27a', 40); audio.squelch(); audio.jingle(); },
+  shuffle() { for (const p of PARTS) { if (p.key === 'body') continue; const o = pick(p.opts.filter(q => p.type === 'color' || !q[2] || G.has(q[2]))); save.cfg[p.key] = p.type === 'color' ? o : o[0]; } G.rebuild(); audio.horn(save.cfg.horn); },
   addr(o) { let c = o.clock ?? ((Math.atan2(o.x, -o.z) / 6.28318 * 12) + 12) % 12; let h = Math.floor(c), m = Math.round((c - h) * 4) * 15; if (m === 60) { m = 0; h++; } h = ((h + 11) % 12) + 1; const r = o.r ?? Math.hypot(o.x, o.z); return `${h}:${String(m).padStart(2, '0')}, ${r > 430 ? 'deep playa' : r > 255 ? 'in the city' : 'open playa'}`; },
   clockText() { const h = G.hour, k = h < 4.8 ? 'late' : h < 7 ? 'sunrise' : h < 11 ? 'morning' : h < 15.5 ? 'too hot' : h < 18 ? 'golden hour' : h < 19.7 ? 'dusk' : h < 23 ? 'night' : 'late'; return `${DAYS[G.day]}, ${k}`; },
 };
@@ -90,7 +94,7 @@ const devils = [0, 1, 2].map(() => ({ x: rnd(-200, 200), z: rnd(-450, -60), a: r
 const cone = new THREE.Group(); cone.add(coneKit().mesh()); cone.visible = false; scene.add(cone); const swirls = {}; for (const f of FLAVORS) { const m = new THREE.Mesh(swirlGeometry(f.a, f.b), new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 40, emissive: f.a, emissiveIntensity: .16 })); m.visible = false; cone.add(m); swirls[f.id] = m; }
 const stream = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, 1, 10), new THREE.MeshPhongMaterial({ color: '#fffaf0', emissive: '#fffaf0', emissiveIntensity: .2 })); stream.visible = false; scene.add(stream);
 const ZONE = { tiny: [.13, .3], normal: [.42, .62], tall: [.8, .98] };
-G.out = () => { const d = save.cfg.nozzle === 'front' ? -1 : 1, s = Math.sin(car.yaw) * d, c = Math.cos(car.yaw) * d; return { x: rig.tip.x, z: rig.tip.z, dx: s, dz: c }; };
+G.out = () => { const d = rig.front ? -1 : 1, s = Math.sin(car.yaw) * d, c = Math.cos(car.yaw) * d; return { x: rig.tip.x, z: rig.tip.z, dx: s, dz: c }; };
 function serve() { if (!crowd.queue.length) return ui.toast('Nobody wants a cone out here. Try nearer to people.'); G.serving = { h: 0, pour: false, streak: 0 }; ui.serveUI(true); nextOrder(); }
 function nextOrder() { const s = G.serving; if (!s) return; Object.assign(s, { h: 0, pour: false, fall: 0, done: false, flav: s.flav || 'glue' }); s.who = null; s.order = pick(ORDERS); s.want = pick(FLAVORS); setFlavor(s.flav); $('#order').innerHTML = 'Next!'; $('#pour').textContent = 'Hold to pour'; const z = ZONE[s.order[0]]; $('#mzone').style.bottom = z[0] * 100 + '%'; $('#mzone').style.height = (z[1] - z[0]) * 100 + '%'; }
 function setFlavor(id) { const s = G.serving; s.flav = id; for (const b of $('#flav').children) b.classList.toggle('on', b.dataset.f === id); for (const k in swirls) swirls[k].visible = k === id; const f = FLAVORS.find(q => q.id === id); stream.material.color.set(f.a); stream.material.emissive.set(f.a); }
@@ -256,7 +260,7 @@ let camSnap = true; const cp = new THREE.Vector3(), ct = new THREE.Vector3(), wa
 function cam(dt) {
   const c = car, port = innerWidth < innerHeight; if (orbit.t > 0) orbit.t -= dt; else if (Math.abs(c.v) > 3 && look.id === null) { orbit.y = damp(wrap(orbit.y), 0, 2.2, dt); orbit.p = damp(orbit.p, 0, 2.2, dt); } else if (camMode === 0 && c.still > 4 && look.id === null && G.playing) { orbit.y = damp(wrap(orbit.y), -.75, .5, dt); orbit.p = damp(orbit.p, -.16, .5, dt); } let k = 7;
   if (!G.playing) { const a = G.t * .12 + 2.4, r = port ? 21 : 17; wantP.set(c.x + Math.sin(a) * r, port ? 6.8 : 4.6, c.z + Math.cos(a) * r); wantT.set(c.x, port ? 1.6 : 2.2, c.z); if (!port) { wantT.x += Math.cos(a) * -4; wantT.z += Math.sin(a) * 4; } }
-  else if (G.serving) { const o = G.out(), s = { x: o.dz, z: -o.dx }, d = port ? 5.4 : 5; wantP.set(o.x + s.x * d + o.dx * 2.4, 3.1, o.z + s.z * d + o.dz * 2.4); wantT.set(o.x + o.dx * .3, port ? 1.75 : 1.95, o.z + o.dz * .3); k = 5; }
+  else if (G.serving) { const o = G.out(), s = { x: o.dz, z: -o.dx }, d = port ? 5.4 : 5; const clear = q => !hits(o.x + s.x * d * q + o.dx * 2.4, o.z + s.z * d * q + o.dz * 2.4, 1.5).length, q = G.serving.side ||= clear(1) || !clear(-1) ? 1 : -1; wantP.set(o.x + s.x * d * q + o.dx * 2.4, 3.1, o.z + s.z * d * q + o.dz * 2.4); wantT.set(o.x + o.dx * .3, port ? 1.75 : 1.95, o.z + o.dz * .3); k = 5; }
   else if (ui.open) { const a = c.yaw + G.t * .1 + 1.9, r = port ? 24 : 17; wantP.set(c.x + Math.sin(a) * r, 7, c.z + Math.cos(a) * r); wantT.set(c.x, port ? -5.5 : 2.5, c.z); if (!port) { wantT.x += Math.cos(a) * 4.5; wantT.z -= Math.sin(a) * 4.5; } k = 4; }
   else if (camMode === 1) { rig.world(.3, rig.deckY + 2.5, 3.1, wantP); const a = c.yaw + orbit.y, p = .02 - orbit.p; wantT.set(wantP.x - Math.sin(a) * 10, wantP.y + p * 10, wantP.z - Math.cos(a) * 10); k = 60; }
   else if (camMode === 2) { rig.world(0, 3.2, -6.6, wantP); const a = c.yaw + orbit.y; wantT.set(wantP.x - Math.sin(a) * 10, wantP.y - .6 - orbit.p * 10, wantP.z - Math.cos(a) * 10); k = 60; }
@@ -270,9 +274,11 @@ function cam(dt) {
 }
 
 const v3 = new THREE.Vector3();
+const locked = new Set(Object.keys(BODIES).filter(k => G.bodyLock(k)));
+function unlocks() { for (const k of locked) if (!G.bodyLock(k)) { locked.delete(k); audio.jingle(); ui.toast(`New body in the garage: ${BODIES[k].name.toLowerCase()}`, true, 6000); } }
 function hud(dt) {
   uiT -= dt; const hot = $('#flash'); if (hot.style.opacity > 0 && !(G.napT > 0)) hot.style.opacity = Math.max(0, hot.style.opacity - dt * 1.6); else if (!(G.napT > 0) && hot.style.background !== '#fff') hot.style.background = '#fff'; if (G.napT > 0) { G.napT -= dt; hot.style.opacity = G.napT > .65 ? Math.min(1, (1.3 - G.napT) * 2.5) : Math.max(0, G.napT * 2); }
-  if (uiT > 0) return; uiT = .1; const mph = Math.min(5, Math.abs(car.v) / 17.5 * 5); ui.set('#clock', G.clockText()); ui.set('#speed', `<i>${mph.toFixed(1)}</i> mph${Math.abs(car.v) > 20 ? ' (allegedly)' : ''}`); ui.set('#vibes', `${save.vibes} good vibes, ${crowd.count} in the puddle`); context(); ui.set('#act', act ? act[0] : '');
+  if (uiT > 0) return; uiT = .1; if (!G.serving) unlocks(); const mph = Math.min(5, Math.abs(car.v) / 17.5 * 5); ui.set('#clock', G.clockText()); ui.set('#speed', `<i>${mph.toFixed(1)}</i> mph${Math.abs(car.v) > 20 ? ' (allegedly)' : ''}`); ui.set('#vibes', `${save.vibes} good vibes, ${crowd.count} in the puddle`); context(); ui.set('#act', act ? act[0] : '');
   const L = G.goal; if (L && !ui.open && !G.burn) { const d = Math.hypot(L.x - car.x, L.z - car.z); ui.set('#goal', `${L.text}<span>${d < (L.r || 12) ? 'Right here' : Math.round(d) + ' m'}</span>`); v3.set(L.x, 4, L.z).project(camera); let x = v3.x, y = v3.y; const behind = v3.z > 1; if (behind) { x = -x; y = -y; } const off = behind || Math.abs(x) > .92 || Math.abs(y) > .92, e = $('#edge'); e.style.display = off && d > 15 ? 'block' : 'none'; if (off) { const m = Math.max(Math.abs(x), Math.abs(y)) || 1; x = x / m; y = behind ? -Math.abs(y / m) : y / m; const W = innerWidth, H = innerHeight, px = clamp((x * .5 + .5) * W, 26, W - 50), py = clamp((-y * .5 + .5) * H, H * .3, H * .58); e.style.left = px + 'px'; e.style.top = py + 'px'; e.style.transform = `rotate(${Math.abs(x) > .7 ? (x > 0 ? 90 : -90) : 180}deg)`; } } else { ui.set('#goal', ''); $('#edge').style.display = 'none'; }
   $('#hype .bar i').style.width = G.hype + '%'; $('#drop').style.setProperty('--k', 1 + Math.min(.12, audio.hold * .008)); if (G.dj) ui.set('#drop b', audio.holding ? ['Wait for it', 'Wait for it', 'Longer', 'LONGER', 'NOW', 'NOW NOW NOW'][Math.min(5, Math.floor(audio.hold / 4))] : 'Hold to build'); ui.map({ x: car.x, z: car.z, yaw: car.yaw, t: G.t, goal: L, art: ART.map(a => ({ ...art.items[a.id], seen: save.art.includes(a.id) })), djs: djs.filter(d => !save.djs[d.id]?.crew), riders: G.riders });
 }

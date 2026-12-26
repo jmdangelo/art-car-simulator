@@ -22,6 +22,7 @@ Runs in the browser, on phones and desktops. No build step: serve the folder wit
 
 - `js/content.js`: every name, camp, DJ, order and joke
 - `js/car.js`: the car. `PARTS` lists what can be customized, `build()` turns a config into a model
+- `js/bodies.js`: the vehicle bodies (bottle, snail, sardine tin, sandwich, banana, piano). Add an entry and it shows up in the garage
 - `js/audio.js`: the sequencer and synths. `SETS` holds one recipe per DJ
 - `js/world.js`, `js/art.js`: the city, the Man, the Temple, big art, other art cars
 - `js/people.js`, `js/crowd.js`: burners, how they move and what they want
