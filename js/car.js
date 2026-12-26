@@ -2,7 +2,7 @@
 import { BODIES } from './bodies.js';
 import { THREE, U, Kit, kitMat, kitMat2, fogU, clamp, lerp, rnd } from './kit.js';
 
-export const DEFAULTS = { body: 'bottle', name: 'STICKLER\'S', bottle: '#fbf8ef', cap: '#ff7a1a', label: '#2f43d8', fur: '#ff4fa3', glow: '#38e1ff', leds: 'chase', wrap: 'plain', topper: 'none', horn: 'clown', nozzle: 'back', eyes: 'google', streamers: 'off' };
+export const DEFAULTS = { body: 'bottle', name: 'STICKLER\'S', bottle: '#fbf8ef', cap: '#ff7a1a', label: '#2f43d8', fur: '#ff4fa3', glow: '#38e1ff', bubbles: 'off', hop: 'off', confetti: 'off', leds: 'chase', wrap: 'plain', topper: 'none', horn: 'clown', nozzle: 'back', eyes: 'google', streamers: 'off' };
 export const PARTS = [
   { key: 'body', label: 'What is it?', type: 'opt', opts: Object.entries(BODIES).map(([k, b]) => [k, b.name]) },
   { key: 'bottle', label: 'Main color', type: 'color', opts: ['#fbf8ef', '#ffd6e4', '#c9f0ff', '#d9ffc9', '#ffe58a', '#c7b5ff', '#2b2735', '#ff6f59', '#ffd84a', '#d99a52', '#7fc241', '#e0457b', '#4f8fff', '#8a5bff', '#19c7b1', '#8f8a9c'] },
@@ -14,7 +14,10 @@ export const PARTS = [
   { key: 'nozzle', label: 'Nozzle points', type: 'opt', only: ['bottle', 'tin'], opts: [['back', 'Backward'], ['front', 'Forward']] },
   { key: 'eyes', label: 'Headlights', type: 'opt', opts: [['google', 'Googly'], ['sleepy', 'Sleepy'], ['alarmed', 'Alarmed']] },
   { key: 'wrap', label: 'Wrap', type: 'opt', only: ['bottle', 'tin'], opts: [['plain', 'Plain'], ['cow', 'Cow'], ['zebra', 'Zebra', 'porta'], ['flames', 'Hot rod', 'lasagna'], ['sunrise', 'Sunrise', 'kevin']] },
-  { key: 'topper', label: 'Topper', type: 'opt', opts: [['none', 'Parasol'], ['snail', 'Snail'], ['disco', 'Disco ball', 'carl'], ['moon', 'Small moon', 'moth'], ['crown', 'Crown', 'baroness']] },
+  { key: 'topper', label: 'Topper', type: 'opt', opts: [['none', 'Parasol'], ['snail', 'Snail'], ['disco', 'Disco ball', 'carl'], ['moon', 'Small moon', 'moth'], ['crown', 'Crown', 'baroness'], ['umbrella', 'The Man’s umbrella', 'umbrella'], ['lantern', 'Temple lantern', 'lantern']] },
+  { key: 'bubbles', label: 'Bubble machine', type: 'opt', opts: [['off', 'Off'], ['on', 'On', 'vibes:100']] },
+  { key: 'hop', label: 'Hydraulics (honk to hop)', type: 'opt', opts: [['off', 'Off'], ['on', 'On', 'vibes:250']] },
+  { key: 'confetti', label: 'Confetti on every drop', type: 'opt', opts: [['off', 'Off'], ['on', 'On', 'vibes:500']] },
   { key: 'horn', label: 'Horn', type: 'opt', opts: [['clown', 'Clown'], ['ship', 'Ferry'], ['slide', 'Slide whistle'], ['kazoo', 'Kazoo', 'kazoo'], ['goose', 'Goose', 'goose']] },
   { key: 'streamers', label: 'Tassels', type: 'opt', opts: [['off', 'Off'], ['on', 'On', 'bike']] },
 ];
@@ -36,7 +39,7 @@ function loft(zs, a0, a1, n, out, uv) {
 function wrapTexture(cfg) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.fillStyle = cfg.bottle; g.fillRect(0, 0, 1024, 512);
   const blob = (x, y, r) => { g.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * 6.283, q = r * (.7 + .5 * Math.abs(Math.sin(i * 2.3 + x))); g.lineTo(x + Math.cos(a) * q * .8, y + Math.sin(a) * q); } g.fill(); };
-  if (cfg.wrap === 'cow') { g.fillStyle = '#26202a'; for (let i = 0; i < 26; i++) blob((i * 197) % 1024, (i * 131) % 512, 24 + (i * 37) % 34); }
+  if (cfg.wrap === 'cow') { g.fillStyle = '#26202a'; for (let i = 0; i < 40; i++) blob((i * 197) % 1024, (i * 131) % 512, 28 + (i * 37) % 38); }
   if (cfg.wrap === 'zebra') { g.fillStyle = '#1d1824'; for (let i = 0; i < 26; i++) { g.beginPath(); const y = i * 21; g.moveTo(0, y); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x * .0184 + i) * 16); for (let x = 1024; x >= 0; x -= 32) g.lineTo(x, y + 9 + Math.sin(x * .0184 + i * 1.1) * 17); g.fill(); } }
   if (cfg.wrap === 'flames') for (const [col, h] of [['#ff3b1f', 330], ['#ff8a1f', 250], ['#ffd52e', 165]]) { g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= 1024; x += 64) { g.quadraticCurveTo(x + 10, h * .35, x + 32, h * (x % 128 ? .75 : 1.05)); g.quadraticCurveTo(x + 44, h * .4, x + 64, h * .3); } g.lineTo(1024, 0); g.fill(); }
   if (cfg.wrap === 'sunrise') { const q = g.createLinearGradient(0, 0, 0, 512); ['#2b2f83', '#a13f9a', '#ff5f7a', '#ff9f4a', '#ffe08a'].forEach((k, i) => q.addColorStop(i / 4, k)); g.fillStyle = q; g.fillRect(0, 0, 1024, 512); }
@@ -121,6 +124,8 @@ export class Car {
       const t = new Kit(), tp = cfg.topper;
       if (tp === 'disco') { t.add(new THREE.IcosahedronGeometry(.85, 3), '#dfe8f2', {}); const p = t.p.length / 3; for (let i = 0; i < p; i += 3) { const v = Math.random() < .35 ? .9 : .05; t.g[i] = t.g[i + 1] = t.g[i + 2] = v; } t.n = t.n.map(v => v + rnd(-.25, .25)); }
       if (tp === 'moon') t.ball(.95, '#fff4c8', { glow: .75 }, 18).ball(.2, '#d8c890', { x: .5, y: .5, z: .62, glow: .5 }).ball(.27, '#d8c890', { x: -.4, y: -.1, z: .78, glow: .5 }).ball(.16, '#d8c890', { x: .1, y: -.6, z: -.7, glow: .5 });
+      if (tp === 'umbrella') { t.cone(1.9, .9, '#7a2f8f', { y: .3 }, 10); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; t.rod([0, .77, 0], [Math.cos(a) * 1.9, -.13, Math.sin(a) * 1.9], .05, '#ff5fb0', { glow: 20.9 }); } }
+      if (tp === 'lantern') { t.box(1.1, 1.5, 1.1, '#ffd08a', { glow: .95 }).cone(1.1, .7, '#9a6d40', { y: 1.1, ry: Math.PI / 4 }, 4); for (const x of [-.58, .58]) for (const z of [-.58, .58]) t.box(.12, 1.7, .12, '#9a6d40', { x, z }); for (const y of [-.8, 0, .8]) t.box(1.25, .1, 1.25, '#9a6d40', { y }); }
       if (tp === 'crown') { t.cyl(.85, .5, '#ffcf3a', {}, .95, 10); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; t.cone(.22, .75, '#ffcf3a', { x: Math.cos(a) * .85, y: .55, z: Math.sin(a) * .85 }, 4).ball(.13, ['#ff3f6f', '#3fd8ff', '#7dff6a'][i % 3], { x: Math.cos(a) * .85, y: 1, z: Math.sin(a) * .85, glow: .9 }, 7); } }
       if (tp === 'snail') t.ball(.75, cfg.cap, { sx: .6 }).torus(.45, .1, '#3a1f1a', { x: .42, ry: Math.PI / 2 }).torus(.2, .08, '#3a1f1a', { x: .46, ry: Math.PI / 2 }).ball(.4, '#fff0d0', { y: -.6, sy: .5, sz: 3, sx: .9 }).ball(.35, '#fff0d0', { y: -.15, z: -1.05 }).rod([-.12, 0, -1.1], [-.2, .6, -1.25], .05, '#fff0d0').rod([.12, 0, -1.1], [.2, .6, -1.25], .05, '#fff0d0').ball(.12, '#222', { x: -.2, y: .65, z: -1.27 }, 7).ball(.12, '#222', { x: .2, y: .65, z: -1.27 }, 7);
       this.spin = t.mesh(); this.spin.position.set(TX, TY + .7, TZ); body.add(this.spin);
@@ -145,8 +150,8 @@ export class Car {
     }
     const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 512; drawLabel(cv.getContext('2d'), 1280, 512, cfg); const lt = new THREE.CanvasTexture(cv); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 8;
     const lm = new THREE.MeshLambertMaterial({ map: lt, transparent: true, emissive: '#ffffff', emissiveMap: lt, emissiveIntensity: .22, side: THREE.DoubleSide }); this.labelMat = lm;
-    const lz = []; for (let z = -4; z <= 2.81; z += .62) lz.push(z);
-    if (def.label) { const q = def.label, h = q.w * .4; for (const e of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(q.w, h), lm); m.position.set(e * (q.x + .06), q.y, q.z); m.rotation.y = e * Math.PI / 2; sh.add(m); } } else sh.add(new THREE.Mesh(loft(lz, -.95, .95, 16, .025, (i, j) => [1 - i, j]), lm), new THREE.Mesh(loft(lz, Math.PI - .95, Math.PI + .95, 16, .025, (i, j) => [i, 1 - j]), lm));
+    const small = cfg.wrap !== 'plain', la = small ? .62 : .95, lz = []; for (let i = 0; i < 12; i++) lz.push(small ? lerp(-3.1, 1.9, i / 11) : lerp(-4, 2.8, i / 11));
+    if (def.label) { const q = def.label, h = q.w * .4; for (const e of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(q.w, h), lm); m.position.set(e * (q.x + .06), q.y, q.z); m.rotation.y = e * Math.PI / 2; sh.add(m); } } else sh.add(new THREE.Mesh(loft(lz, -la, la, 16, .025, (i, j) => [1 - i, j]), lm), new THREE.Mesh(loft(lz, Math.PI - la, Math.PI + la, 16, .025, (i, j) => [i, 1 - j]), lm));
     this.tipL = new THREE.Vector3(0, CY, front ? -7.35 : 7.35);
 
     // googly eyes on snail stalks

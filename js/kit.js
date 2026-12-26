@@ -10,7 +10,13 @@ export const U = {
 };
 
 export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
-export const pick = a => a[Math.floor(Math.random() * a.length)];
+// Picks without repeating until everything in the list has had a turn.
+const bags = new Map();
+export const pick = a => {
+  if (a.length < 3 || typeof (a[0]?.[1] ?? a[0]) !== 'string') return a[Math.floor(Math.random() * a.length)];
+  const k = a.length + String(a[0]); let b = bags.get(k); if (!b?.left.length) { const last = b?.last; b = { left: a.map((_, i) => i).filter(i => i !== last) }; bags.set(k, b); }
+  const i = b.left.splice(Math.floor(Math.random() * b.left.length), 1)[0]; b.last = i; return a[i];
+};
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -47,7 +53,7 @@ export class Kit {
   cone(r, h, c, o = {}, n = 12) { return this.add(geo('cone' + n, () => new THREE.ConeGeometry(1, 1, n)), c, { ...o, sx: r, sy: h, sz: r }); }
   ball(r, c, o = {}, n = 12) { return this.add(geo('ball' + n, () => new THREE.SphereGeometry(1, n, Math.max(6, n * .7 | 0))), c, { ...o, sx: r * (o.sx ?? 1), sy: r * (o.sy ?? 1), sz: r * (o.sz ?? 1) }); }
   dome(r, c, o = {}, n = 12) { return this.add(geo('dome' + n, () => new THREE.SphereGeometry(1, n, 5, 0, Math.PI * 2, 0, Math.PI / 2)), c, { ...o, sx: r * (o.sx ?? 1), sy: r * (o.sy ?? 1), sz: r * (o.sz ?? 1) }); }
-  torus(r, t, c, o = {}, arc = Math.PI * 2, n = 24) { return this.add(new THREE.TorusGeometry(r, t, 6, n, arc), c, o); }
+  torus(r, t, c, o = {}, arc = Math.PI * 2, n = 24) { return this.add(new THREE.TorusGeometry(r, t, o.rs || 6, n, arc), c, o); }
   rod(a, b, r, c, o = {}) {
     const d = _v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length();
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());

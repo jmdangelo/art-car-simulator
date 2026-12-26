@@ -27,7 +27,7 @@ export class Crowd {
 
   update(dt) {
     const G = this.G, c = G.car, v = Math.abs(c.v), dance = !!G.dj && !G.quiet, B = G.burn, gather = G.gather; let near = 0; this.p.mesh.material.visible = true;
-    const parked = v < .8 && !gather && !G.dj; if (!parked && !G.serving) { for (const q of this.queue) { q.state = 'walk'; q.t = 0; } this.queue = []; }
+    const parked = v < .8 && !gather && !G.quiet; if (!parked && !G.serving) { for (const q of this.queue) { q.state = 'walk'; q.t = 0; } this.queue = []; }
     for (const p of this.free) {
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz) || 1; if (p.cheer > 0) { p.cheer -= dt; p.mode = MODE.wave; p.yaw = yawTo(dx, dz); continue; }
       if (p.state === 'fly') { p.y += p.vy * dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.mode = MODE.flail; if (p.y <= 0) { p.y = 0; p.state = 'walk'; p.cheer = 1.5; } continue; }
@@ -37,7 +37,7 @@ export class Crowd {
       else {
         p.ga = undefined; if (p.y < 0) p.y = 0; if (d > 235) { this.place(p, 110, 200); continue; }
         if (p.state === 'queue') { const i = this.queue.indexOf(p), o = G.out(); tx = o.x + o.dx * (.85 + i * 1.05) + (i ? Math.sin(i * 2) * .25 : 0); tz = o.z + o.dz * (.85 + i * 1.05); sp = 6.5; stop = .25; arrive = i ? MODE.idle : MODE.cone; if (Math.hypot(tx - p.x, tz - p.z) < .3) { p.x = tx; p.z = tz; p.yaw = yawTo(-o.dx, -o.dz); p.mode = arrive; p.there = true; continue; } p.there = false; }
-        else if (dance && d < 62) { if (p.da === undefined) { p.da = rnd(6.283); p.dr = 6.5 + Math.pow(Math.random(), .7) * 13; } near++; tx = c.x + Math.sin(p.da) * p.dr; tz = c.z + Math.cos(p.da) * p.dr; sp = 5.5; stop = v > 1 ? 4 : 1.4; arrive = G.audio.section === 'break' && !G.audio.holding && p.ph > .3 ? MODE.idle : MODE.dance; if (G.dropT > 0) arrive = MODE.wave; }
+        else if (dance && d < (G.fame > 0 ? 95 : 62)) { if (p.da === undefined) { p.da = rnd(6.283); p.dr = 6.5 + Math.pow(Math.random(), .7) * 13; } near++; tx = c.x + Math.sin(p.da) * p.dr; tz = c.z + Math.cos(p.da) * p.dr; sp = 5.5; stop = v > 1 ? 4 : 1.4; arrive = G.audio.section === 'break' && !G.audio.holding && p.ph > .3 ? MODE.idle : MODE.dance; if (G.dropT > 0) arrive = MODE.wave; }
         else p.da = undefined;
       }
       const ex = tx - p.x, ez = tz - p.z, e = Math.hypot(ex, ez); let mx = 0, mz = 0;
@@ -48,10 +48,10 @@ export class Crowd {
     }
     this.near = near;
     // soft serve line
-    if (parked && c.still > .8) { while (this.queue.length < 4) { const p = this.nearest(c.x, c.z, 75, q => q.state === 'walk' && !q.rider && !(q.cheer > 0)); if (!p) break; p.state = 'queue'; p.want = false; this.queue.push(p); } }
+    if (parked && c.still > .8) { while (this.queue.length < 4) { const p = this.nearest(c.x, c.z, 75, q => q.state === 'walk' && !q.rider && !(q.cheer > 0)); if (!p) break; p.da = undefined; p.state = 'queue'; p.want = false; this.queue.push(p); } }
     // the puddle
     const M = G.rig.body.matrixWorld, up = G.rig.deckY, lively = G.dj && G.hype > 35 && !G.quiet; this.float = damp(this.float, c.y > .3 ? clamp(-c.vy * .1, 0, 1.3) : 0, c.y > .3 ? 6 : 12, dt);
-    this.seats.forEach((p, i) => { if (!p) return; const s = G.rig.seats[i], lie = s[3] && !(lively && i % 2), stand = !lie && lively; const h = lie ? .5 : stand ? .28 : .28 - .72 * p.s; _m.makeTranslation(s[0], up + h + this.float * (1 + p.ph * .6), s[1]).multiply(_a.makeRotationY(s[2] + (lie ? 0 : Math.sin(G.t * .4 + i) * .3))); if (lie) _m.multiply(_a.makeRotationX(Math.PI / 2)).multiply(_b.makeTranslation(0, -.9, 0)); _m.multiply(_a.makeScale(p.s, p.s, p.s)); (p.m ||= new THREE.Matrix4()).multiplyMatrices(M, _m); p.mode = this.float > .25 ? MODE.flail : lie ? MODE.lie : stand ? MODE.dance : MODE.sit; });
+    this.seats.forEach((p, i) => { if (!p) return; const s = G.rig.seats[i], lie = s[3] && !(lively && i % 2), stand = !lie && lively; const h = lie ? .5 : stand ? .28 : .28 - .72 * p.s; _m.makeTranslation(s[0], up + h + this.float * (1 + p.ph * .6), s[1]).multiply(_a.makeRotationY(s[2] + (lie ? 0 : Math.sin(G.t * .4 + i) * .3))); if (lie) _m.multiply(_a.makeRotationX(Math.PI / 2)).multiply(_b.makeTranslation(0, -.9, 0)); _m.multiply(_a.makeScale(p.s, p.s, p.s)); (p.m ||= new THREE.Matrix4()).multiplyMatrices(M, _m); if (G.camMode === 1 && s[1] > .3) p.m.elements.fill(0); p.mode = this.float > .25 ? MODE.flail : lie ? MODE.lie : stand ? MODE.dance : MODE.sit; });
     // DJ and driver
     const d = this.dj; d.hide = !G.dj || G.dj.id === 'goose'; if (!d.hide) { _m.makeTranslation(0, up + .26, -3.55).multiply(_a.makeRotationY(Math.PI)).multiply(_b.makeScale(1.2, 1.2, 1.2)); (d.m ||= new THREE.Matrix4()).multiplyMatrices(M, _m); d.mode = G.dropT > 0 ? MODE.wave : MODE.dj; } else d.m = new THREE.Matrix4().makeScale(0, 0, 0);
     _m.makeTranslation(0, .86, -5.35).multiply(_b.makeScale(1.1, 1.1, 1.1)); (this.driver.m ||= new THREE.Matrix4()).multiplyMatrices(M, _m);

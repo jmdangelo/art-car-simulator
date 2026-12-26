@@ -54,10 +54,29 @@ svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-l
 kbd{font:inherit;background:#1a1030b0;border-radius:6px;padding:1px 7px;margin-right:3px}
 body.mouse #stick,body:not(.mouse) #keys{transition:opacity 1s;display:none}
 body.mouse #act{bottom:calc(150px + var(--sb))}
-body.serving #toasts{top:auto;bottom:calc(260px + var(--sb))}
+body.serving #toasts{display:none}
 body.serving #hud,body.photo #hud>*:not(#topr):not(#pads):not(#stick){display:none}
-@media(max-width:600px){#goal{top:calc(178px + var(--st));right:10px;left:auto;transform:none;max-width:56vw;font-size:14px;padding:6px 13px}#hype.on{bottom:calc(214px + var(--sb));width:min(270px,62vw)}#hype.on~#act{bottom:calc(330px + var(--sb))}#toasts{top:calc(252px + var(--st))}#map{width:100px;height:100px}}
-@media(max-height:480px){#hype{width:min(250px,30vw)}#act,body.mouse #act{bottom:calc(128px + var(--sb))}#toasts{top:calc(70px + var(--st))}#map{width:88px;height:88px}#topr .row button{width:40px;height:40px}}
+#map{cursor:pointer;pointer-events:auto;transition:width .15s,height .15s}
+#map.big{position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,72vh);height:min(90vw,72vh);background:#1a1030f2}
+body.sheeted #hud{display:none}
+body.sheeted #toasts{top:calc(10px + var(--st))}
+body.sheeted #toasts div{background:#1a1030}
+@media(max-width:600px){
+#goal{top:calc(92px + var(--st));left:calc(12px + var(--sl));right:auto;transform:none;max-width:52vw;font-size:14px;padding:6px 13px;text-align:left}
+#toasts{top:calc(182px + var(--st));width:94vw}
+#toasts div,#toasts div.big{font-size:14px;padding:6px 13px;border-radius:14px}
+#toasts div.big{font-size:17px}
+#map{width:96px;height:96px}
+#topr .row{gap:6px}#topr .row button{width:40px;height:40px}
+#hype{left:12px;right:12px;bottom:calc(10px + var(--sb));width:auto;transform:none}
+#djname{display:none}
+#hype .bar{height:9px;margin-bottom:6px}
+#drop{padding:9px 10px 10px}#drop span{display:none}
+body.djon #pads{bottom:calc(94px + var(--sb))}
+body.djon #stick:not([style*="top"]){bottom:calc(160px + var(--sb))}
+#act{bottom:calc(222px + var(--sb));font-size:18px;padding:12px 20px}
+body.djon #act{bottom:calc(292px + var(--sb))}
+}
 
 #serve{position:fixed;inset:0;pointer-events:none}
 #serve>*{pointer-events:auto}
@@ -109,7 +128,7 @@ body.serving #hud,body.photo #hud>*:not(#topr):not(#pads):not(#stick){display:no
 #sheet h3{font-size:20px;margin:14px 0 8px;color:var(--lab)}
 #sheet .line{display:flex;align-items:center;gap:10px;justify-content:space-between}
 #sheet .pill{flex:none}
-@media(min-width:900px){#sheet{inset:12px 12px 12px auto;width:410px;max-height:none;border-radius:26px}}
+@media(min-width:900px),(orientation:landscape) and (min-width:560px){#sheet{inset:calc(8px + var(--st)) calc(8px + var(--sr)) calc(8px + var(--sb)) auto;width:min(410px,50vw);max-height:none;border-radius:26px}}
 
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:calc(24px + var(--st)) calc(24px + var(--sr)) calc(28px + var(--sb)) calc(24px + var(--sl));background:linear-gradient(#1b1a3a00 35%,#1b103ad9);gap:14px;z-index:8;transition:opacity .7s}
 #title.gone{opacity:0;pointer-events:none}
@@ -121,3 +140,13 @@ body.serving #hud,body.photo #hud>*:not(#topr):not(#pads):not(#stick){display:no
 #title small{font-size:14px;opacity:.85}
 @media(max-height:480px){#title h1{font-size:64px;max-width:none}#title{gap:9px;padding-bottom:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-height:480px){
+#hype{width:min(250px,30vw)}#djname{display:none}#act,body.mouse #act{bottom:calc(104px + var(--sb))}
+#toasts{top:calc(66px + var(--st));width:46vw}#toasts div,#toasts div.big{font-size:14px;padding:5px 12px}
+#map{width:84px;height:84px}#topr .row button{width:40px;height:40px}#goal{font-size:14px;padding:5px 14px}
+#order{left:calc(14px + var(--sl));transform:none;width:46vw;top:calc(10px + var(--st));font-size:15px;padding:10px 14px}
+#sbot{left:auto;right:calc(12px + var(--sr));transform:none;width:40vw;bottom:calc(10px + var(--sb))}
+#flav{grid-template-columns:repeat(2,1fr)}#flav button{min-height:46px;padding:4px}
+#pour{padding:15px}#meter{right:calc(40vw + 28px + var(--sr));top:22%;height:60%}
+}
+@media(orientation:landscape) and (min-width:560px){body.sheeted #toasts{left:24vw;width:42vw}}

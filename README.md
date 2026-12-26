@@ -25,6 +25,7 @@ Runs in the browser, on phones and desktops. No build step: serve the folder wit
 - `js/bodies.js`: the vehicle bodies (bottle, snail, sardine tin, sandwich, banana, piano). Add an entry and it shows up in the garage
 - `js/audio.js`: the sequencer and synths. `SETS` holds one recipe per DJ
 - `js/world.js`, `js/art.js`: the city, the Man, the Temple, big art, other art cars
+- `js/odd.js`: roadside oddities and hoop runs
 - `js/people.js`, `js/crowd.js`: burners, how they move and what they want
 - `js/main.js`: driving, missions, the week, the camera
 

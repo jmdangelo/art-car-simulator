@@ -5,8 +5,8 @@ export const MODE = { idle: 0, walk: 1, dance: 2, wave: 3, sit: 4, lie: 5, bike:
 const SKIN = ['#f0c8a4', '#d9a27a', '#b87a50', '#8a5636', '#5f3a26', '#e8b48c'], OUT = ['#ff4f8a', '#ffb52e', '#3fd0c0', '#8a5bff', '#f2efe4', '#2b2735', '#ff6b3a', '#5fa0ff', '#c8e04a', '#a8324a', '#d8b48a', '#3a5a4a'], GLO = ['#38e1ff', '#ff3dbb', '#7dff6a', '#ffb52e', '#9d7bff', '#ff5a4a', '#fff27a'];
 
 function geometry() {
-  const k = new Kit(), e = (part, limb = 0, acc = 0) => ({ e: [part, limb, acc] }); // part 0 skin 1 outfit A 2 outfit B(glow) 3 dark
-  k.cyl(.19, .56, '#fff', { y: 1.18, sz: .68, ...e(1) }, .23, 8).ball(.15, '#fff', { y: 1.66, sy: 1.15, ...e(0, 5) }, 9).cyl(.18, .16, '#fff', { y: .92, sz: .75, ...e(1) }, .19, 8).torus(.21, .025, '#fff', { y: 1.02, rx: Math.PI / 2, ...e(2) }, 6.283, 10);
+  const k = new Kit(), e = (part, limb = 0, acc = 0) => ({ e: [part, limb, acc], rs: 3 }); // part 0 skin 1 outfit A 2 outfit B(glow) 3 dark
+  k.cyl(.19, .56, '#fff', { y: 1.18, sz: .68, ...e(1) }, .23, 8).ball(.15, '#fff', { y: 1.66, sy: 1.15, ...e(0, 5) }, 8).cyl(.18, .16, '#fff', { y: .92, sz: .75, ...e(1) }, .19, 8).torus(.21, .025, '#fff', { y: 1.02, rx: Math.PI / 2, ...e(2) }, 6.283, 8);
   k.box(.26, .08, .05, '#fff', { y: 1.69, z: -.13, ...e(3, 5) });
   for (const s of [-1, 1]) { const l = s < 0 ? 1 : 2, a = s < 0 ? 3 : 4; k.cyl(.075, .82, '#fff', { x: s * .1, y: .48, ...e(l === 1 ? 1 : 1, l) }, .1, 6).box(.14, .1, .26, '#fff', { x: s * .1, y: .05, z: -.05, ...e(3, l) }).cyl(.045, .58, '#fff', { x: s * .27, y: 1.13, ...e(0, a) }, .06, 6).cyl(.06, .05, '#fff', { x: s * .27, y: .92, ...e(2, a) }, .06, 6); }
   // accessories
@@ -14,13 +14,13 @@ function geometry() {
   for (const s of [-1, 1]) k.ball(.06, '#fff', { x: s * .08, y: 2, sy: 3.4, rz: -s * .15, ...e(1, 5, 2) }, 6).ball(.035, '#fff', { x: s * .08, y: 2, z: -.04, sy: 3.6, rz: -s * .15, ...e(2, 5, 2) }, 6);
   k.cyl(.42, .03, '#fff', { y: 1.8, ...e(1, 5, 3) }, .42, 12).cone(.17, .24, '#fff', { y: 1.92, ...e(1, 5, 3) }, 9);
   for (let i = -3; i < 4; i++) k.cone(.05, .24, '#fff', { y: 1.9 - Math.abs(i) * .025, z: i * .05, rx: i * .28, ...e(2, 5, 8) }, 5);
-  k.cyl(.36, .95, '#fff', { y: 1.02, sz: .85, ...e(1, 0, 5) }, .25, 9).torus(.2, .1, '#fff', { y: 1.47, rx: Math.PI / 2, ...e(2, 0, 5) }, 6.283, 10);
+  k.cyl(.36, .95, '#fff', { y: 1.02, sz: .85, ...e(1, 0, 5) }, .25, 9).torus(.2, .1, '#fff', { y: 1.47, rx: Math.PI / 2, ...e(2, 0, 5) }, 6.283, 8);
   k.cyl(.5, .16, '#fff', { y: .92, ...e(2, 0, 6) }, .2, 12);
   for (const s of [-1, 1]) k.cone(.3, .8, '#fff', { x: s * .42, y: 1.45, z: .16, sx: 1, sz: .1, rz: s * 2.1, ...e(2, 0, 7) }, 5).cone(.2, .55, '#fff', { x: s * .34, y: 1.08, z: .16, sz: .1, rz: s * 1.1, ...e(2, 0, 7) }, 5);
   k.cone(.19, .55, '#fff', { y: 1.98, ...e(4, 5, 9) }, 9).cyl(.14, .08, '#fff', { y: 1.92, ...e(2, 5, 9) }, .115, 9);
   k.cyl(.02, .85, '#fff', { x: .27, y: .7, ...e(3, 4, 4) }, .02, 4).cone(.55, .22, '#fff', { x: .27, y: .3, rx: Math.PI, ...e(2, 4, 4) }, 9);
   // bicycle
-  const b = e(3, 0, 20), g = e(2, 0, 20); for (const z of [-.6, .6]) k.torus(.36, .028, '#fff', { y: .36, z, ry: Math.PI / 2, ...g }, 6.283, 14); k.rod([0, .36, .6], [0, .85, .15], .03, '#fff', b).rod([0, .85, .15], [0, .85, -.4], .03, '#fff', b).rod([0, .36, -.6], [0, 1.02, -.45], .03, '#fff', b).rod([-.28, 1.05, -.42], [.28, 1.05, -.42], .025, '#fff', b).rod([0, .36, 0], [0, .85, .15], .03, '#fff', b);
+  const b = e(3, 0, 20), g = e(2, 0, 20); for (const z of [-.6, .6]) k.torus(.36, .028, '#fff', { y: .36, z, ry: Math.PI / 2, ...g }, 6.283, 11); k.rod([0, .36, .6], [0, .85, .15], .03, '#fff', b).rod([0, .85, .15], [0, .85, -.4], .03, '#fff', b).rod([0, .36, -.6], [0, 1.02, -.45], .03, '#fff', b).rod([-.28, 1.05, -.42], [.28, 1.05, -.42], .025, '#fff', b).rod([0, .36, 0], [0, .85, .15], .03, '#fff', b);
   return k.geometry(true);
 }
 
