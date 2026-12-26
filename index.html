@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stuck Together</title>
+<meta name="claude:search" content="Stuck Together is a 3D art car simulator set at Burning Man. Drive a giant glue bottle that dispenses soft serve across the playa, pick up DJs who play live generated sets, fill the cuddle puddle, find big art, and watch the Man burn. A driving game with customization, for phone and desktop.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1a3a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="The playa, seen from behind a giant glue bottle"></canvas>
+<div id="haze"></div>
+<div id="flash"></div>
+
+<div id="hud" class="off">
+  <div id="topl"><b id="clock">Tuesday, dusk</b><span id="speed"><i>0.0</i> mph</span><span id="vibes"></span></div>
+  <div id="topr"><canvas id="map" width="240" height="240" aria-label="Map of the city"></canvas><div class="row"><button id="bcam" aria-label="Change camera"></button><button id="bmenu" aria-label="Open the garage"></button></div></div>
+  <button id="goal"></button>
+  <div id="edge"></div>
+  <div id="hype"><div id="djname"></div><div class="bar"><i></i></div><button id="drop"><b>Hold to build</b><span>let go to drop it</span></button></div>
+  <button id="act"></button>
+  <div id="stick"><i></i></div>
+  <div id="pads"><button id="bfire" aria-label="Flames"></button><button id="bhonk" aria-label="Honk"></button><button id="bcone" aria-label="Launch a cone"></button><button id="bgo" aria-label="Squeeze the bottle to go faster"></button></div>
+  <div id="keys"></div>
+</div>
+
+<div id="serve" class="off">
+  <div id="order"></div>
+  <div id="meter"><i id="mfill"></i><i id="mzone"></i></div>
+  <div id="sbot"><div id="flav"></div><button id="pour">Hold to pour</button><button id="done">Back to driving</button></div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="talk" class="off"><h3></h3><p></p><div class="row"></div></div>
+<div id="sheet" class="off"></div>
+
+<div id="title">
+  <h1>Stuck Together</h1>
+  <p>You built a giant glue bottle that serves soft serve. You brought it to Burning Man. Now drive it.</p>
+  <button id="start" disabled>Loading the dust</button>
+  <small>Sound on. Unofficial, unlicensed, made of glue.</small>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
