@@ -44,6 +44,7 @@
   <button id="start" disabled>Loading the dust</button>
   <small>Sound on. Unofficial, unlicensed, made of glue.</small>
 </div>
-<script type="module" src="js/main.js"></script>
+<script>setTimeout(function(){var b=document.getElementById('start');if(b.disabled)b.textContent='Still loading. If this stays, reload';},25000);</script>
+<script type="module" src="js/main.js" onerror="document.getElementById('start').textContent='The dust didn’t load. Try again'"></script>
 </body>
 </html>
